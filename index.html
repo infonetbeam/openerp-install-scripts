@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NEXUS — 3D Particle Universe</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --cyan: #00f5ff;
+      --purple: #8b00ff;
+      --gold: #ffd700;
+      --pink: #ff006e;
+      --dark: #020008;
+    }
+
+    body {
+      background: var(--dark);
+      color: #fff;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    canvas { display: block; }
+
+    /* ── CURSOR ── */
+    #cursor {
+      position: fixed;
+      width: 12px; height: 12px;
+      background: var(--cyan);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transition: transform .1s, background .3s;
+      box-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan);
+      transform: translate(-50%, -50%);
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 40px; height: 40px;
+      border: 1px solid rgba(0,245,255,.4);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transition: all .15s ease;
+      transform: translate(-50%, -50%);
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 60px;
+      background: linear-gradient(to bottom, rgba(2,0,8,.9), transparent);
+      backdrop-filter: blur(2px);
+    }
+
+    .logo {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: 6px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-transform: uppercase;
+    }
+
+    .nav-links { display: flex; gap: 40px; list-style: none; }
+    .nav-links a {
+      color: rgba(255,255,255,.6);
+      text-decoration: none;
+      font-size: .85rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      transition: color .3s;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px; left: 0; right: 100%;
+      height: 1px;
+      background: var(--cyan);
+      transition: right .3s;
+    }
+    .nav-links a:hover { color: var(--cyan); }
+    .nav-links a:hover::after { right: 0; }
+
+    /* ── HERO ── */
+    #hero {
+      position: relative;
+      z-index: 10;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .hero-label {
+      font-size: .7rem;
+      letter-spacing: 8px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeUp .8s .3s forwards;
+    }
+
+    .hero-title {
+      font-size: clamp(3rem, 10vw, 8rem);
+      font-weight: 900;
+      line-height: .9;
+      letter-spacing: -2px;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeUp .8s .5s forwards;
+    }
+
+    .hero-title .line1 {
+      display: block;
+      background: linear-gradient(135deg, #fff 0%, rgba(255,255,255,.5) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-title .line2 {
+      display: block;
+      background: linear-gradient(135deg, var(--cyan) 0%, var(--purple) 50%, var(--pink) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      margin-top: 32px;
+      font-size: 1rem;
+      color: rgba(255,255,255,.4);
+      letter-spacing: 2px;
+      max-width: 500px;
+      line-height: 1.8;
+      opacity: 0;
+      animation: fadeUp .8s .7s forwards;
+    }
+
+    .hero-cta {
+      margin-top: 50px;
+      display: flex;
+      gap: 20px;
+      pointer-events: all;
+      opacity: 0;
+      animation: fadeUp .8s .9s forwards;
+    }
+
+    .btn {
+      padding: 14px 36px;
+      border-radius: 2px;
+      font-size: .8rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all .3s;
+      display: inline-block;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #fff;
+      border: none;
+      box-shadow: 0 0 30px rgba(0,245,255,.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 50px rgba(0,245,255,.5), 0 0 80px rgba(139,0,255,.3);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: rgba(255,255,255,.7);
+      border: 1px solid rgba(255,255,255,.2);
+    }
+    .btn-outline:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    /* ── SCROLL INDICATOR ── */
+    .scroll-hint {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      animation: fadeIn 1s 1.5s forwards;
+      pointer-events: none;
+    }
+    .scroll-hint span {
+      font-size: .6rem;
+      letter-spacing: 4px;
+      color: rgba(255,255,255,.3);
+      text-transform: uppercase;
+    }
+    .scroll-line {
+      width: 1px;
+      height: 60px;
+      background: linear-gradient(to bottom, var(--cyan), transparent);
+      animation: scrollPulse 2s ease-in-out infinite;
+    }
+
+    /* ── STATS ── */
+    #stats {
+      position: relative;
+      z-index: 10;
+      padding: 120px 60px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 40px;
+      background: rgba(2,0,8,.6);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(0,245,255,.1);
+      border-bottom: 1px solid rgba(0,245,255,.1);
+    }
+
+    .stat {
+      text-align: center;
+      padding: 40px 20px;
+      border: 1px solid rgba(255,255,255,.05);
+      transition: border-color .3s, transform .3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,245,255,.05), rgba(139,0,255,.05));
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .stat:hover { border-color: rgba(0,245,255,.3); transform: translateY(-4px); }
+    .stat:hover::before { opacity: 1; }
+
+    .stat-number {
+      font-size: 3.5rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+    .stat-label {
+      margin-top: 12px;
+      font-size: .7rem;
+      letter-spacing: 3px;
+      color: rgba(255,255,255,.4);
+      text-transform: uppercase;
+    }
+
+    /* ── FEATURES ── */
+    #features {
+      position: relative;
+      z-index: 10;
+      padding: 140px 60px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .section-tag {
+      font-size: .65rem;
+      letter-spacing: 6px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 80px;
+    }
+
+    .section-title em {
+      font-style: normal;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .feature-card {
+      padding: 50px 40px;
+      background: rgba(255,255,255,.02);
+      border: 1px solid rgba(255,255,255,.05);
+      transition: all .4s;
+      position: relative;
+      overflow: hidden;
+      cursor: default;
+    }
+    .feature-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      transition: right .4s;
+    }
+    .feature-card:hover {
+      background: rgba(0,245,255,.03);
+      transform: translateY(-2px);
+    }
+    .feature-card:hover::after { right: 0; }
+
+    .feature-icon {
+      width: 56px; height: 56px;
+      margin-bottom: 28px;
+      position: relative;
+    }
+    .feature-icon svg {
+      width: 100%; height: 100%;
+      stroke: var(--cyan);
+      fill: none;
+      stroke-width: 1.5;
+      filter: drop-shadow(0 0 8px var(--cyan));
+    }
+
+    .feature-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      letter-spacing: 1px;
+    }
+
+    .feature-desc {
+      font-size: .9rem;
+      color: rgba(255,255,255,.4);
+      line-height: 1.8;
+    }
+
+    /* ── SHOWCASE ── */
+    #showcase {
+      position: relative;
+      z-index: 10;
+      padding: 140px 60px;
+      background: rgba(2,0,8,.7);
+      backdrop-filter: blur(10px);
+    }
+
+    .showcase-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 100px;
+      align-items: center;
+    }
+
+    .showcase-visual {
+      position: relative;
+      height: 500px;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      animation: float 6s ease-in-out infinite;
+    }
+    .orb-1 {
+      width: 300px; height: 300px;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 35% 35%, var(--purple), transparent 70%);
+      filter: blur(40px);
+      opacity: .6;
+    }
+    .orb-2 {
+      width: 200px; height: 200px;
+      top: 20%; left: 20%;
+      background: radial-gradient(circle, var(--cyan), transparent 70%);
+      filter: blur(30px);
+      opacity: .4;
+      animation-delay: -3s;
+    }
+    .orb-3 {
+      width: 150px; height: 150px;
+      bottom: 15%; right: 10%;
+      background: radial-gradient(circle, var(--pink), transparent 70%);
+      filter: blur(25px);
+      opacity: .3;
+      animation-delay: -1.5s;
+    }
+
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 2px;
+      height: 100%;
+    }
+
+    .showcase-cell {
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      transition: all .3s;
+      cursor: default;
+    }
+    .showcase-cell:hover {
+      background: rgba(0,245,255,.05);
+      border-color: rgba(0,245,255,.2);
+    }
+    .showcase-cell:first-child { grid-row: span 2; font-size: 3rem; }
+
+    .showcase-content { }
+    .showcase-content .section-tag { margin-bottom: 20px; }
+    .showcase-content .section-title { margin-bottom: 30px; }
+
+    .showcase-text {
+      color: rgba(255,255,255,.4);
+      line-height: 1.9;
+      font-size: .95rem;
+      margin-bottom: 40px;
+    }
+
+    .checklist { list-style: none; margin-bottom: 50px; }
+    .checklist li {
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+      color: rgba(255,255,255,.6);
+      font-size: .9rem;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .checklist li::before {
+      content: '✦';
+      color: var(--cyan);
+      font-size: .7rem;
+      flex-shrink: 0;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 10;
+      padding: 60px;
+      border-top: 1px solid rgba(255,255,255,.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(2,0,8,.9);
+    }
+
+    .footer-copy {
+      font-size: .75rem;
+      color: rgba(255,255,255,.2);
+      letter-spacing: 2px;
+    }
+
+    .footer-links { display: flex; gap: 30px; }
+    .footer-links a {
+      font-size: .7rem;
+      color: rgba(255,255,255,.3);
+      text-decoration: none;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      transition: color .3s;
+    }
+    .footer-links a:hover { color: var(--cyan); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes scrollPulse {
+      0%, 100% { opacity: .3; transform: scaleY(1); }
+      50%       { opacity: 1;  transform: scaleY(1.2); }
+    }
+    @keyframes float {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+      50%       { transform: translate(-50%, -50%) translateY(-20px); }
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1;
+      opacity: .4;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 20px 30px; }
+      .nav-links { display: none; }
+      #stats { grid-template-columns: 1fr 1fr; padding: 80px 30px; }
+      #features { padding: 100px 30px; }
+      .features-grid { grid-template-columns: 1fr; }
+      #showcase { padding: 100px 30px; }
+      .showcase-inner { grid-template-columns: 1fr; gap: 60px; }
+      .showcase-visual { height: 300px; }
+      footer { flex-direction: column; gap: 20px; padding: 40px 30px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Custom Cursor -->
+  <div id="cursor"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- 3D Canvas -->
+  <div id="canvas-container">
+    <canvas id="galaxy"></canvas>
+  </div>
+
+  <!-- Navigation -->
+  <nav>
+    <div class="logo">Nexus</div>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#showcase">Showcase</a></li>
+      <li><a href="#stats">Stats</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <a href="#" class="btn btn-primary" style="pointer-events:all">Launch App</a>
+  </nav>
+
+  <!-- Hero -->
+  <section id="hero">
+    <p class="hero-label">Welcome to the Future</p>
+    <h1 class="hero-title">
+      <span class="line1">Beyond the</span>
+      <span class="line2">Universe</span>
+    </h1>
+    <p class="hero-sub">
+      An immersive 3D particle experience where every point of light
+      is a gateway to infinite possibility.
+    </p>
+    <div class="hero-cta">
+      <a href="#features" class="btn btn-primary">Explore Now</a>
+      <a href="#showcase" class="btn btn-outline">View Demo</a>
+    </div>
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section id="stats">
+    <div class="stat">
+      <div class="stat-number" data-target="50000">0</div>
+      <div class="stat-label">Particles Rendered</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" data-target="120">0</div>
+      <div class="stat-label">FPS Performance</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" data-target="360">0</div>
+      <div class="stat-label">Degrees of Freedom</div>
+    </div>
+    <div class="stat">
+      <div class="stat-number" data-target="99">0</div>
+      <div class="stat-label">Client Satisfaction</div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features">
+    <p class="section-tag">Core Capabilities</p>
+    <h2 class="section-title">Engineered for the<br><em>Extraordinary</em></h2>
+    <div class="features-grid">
+
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        </div>
+        <h3 class="feature-title">Real-Time 3D Rendering</h3>
+        <p class="feature-desc">GPU-accelerated particle systems with WebGL delivering 50,000+ particles at buttery-smooth 120fps.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+        <h3 class="feature-title">Dynamic Morphing</h3>
+        <p class="feature-desc">Watch as particle clouds seamlessly morph between geometric shapes — sphere, helix, galaxy, and beyond.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <h3 class="feature-title">Reactive Physics</h3>
+        <p class="feature-desc">Particles respond to cursor movement with simulated gravitational and magnetic forces in real time.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </div>
+        <h3 class="feature-title">Procedural Color</h3>
+        <p class="feature-desc">Every particle shifts through a spectrum of hues based on velocity, depth, and time — no two frames identical.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </div>
+        <h3 class="feature-title">Spatial Audio</h3>
+        <p class="feature-desc">3D positional sound reacts to particle density and movement — an audiovisual universe that breathes.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </div>
+        <h3 class="feature-title">Adaptive Resolution</h3>
+        <p class="feature-desc">Intelligent LOD system automatically scales particle density to maintain peak performance on any device.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Showcase -->
+  <section id="showcase">
+    <div class="showcase-inner">
+
+      <div class="showcase-visual">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+        <div class="showcase-grid">
+          <div class="showcase-cell">✦</div>
+          <div class="showcase-cell">◈</div>
+          <div class="showcase-cell">⬡</div>
+        </div>
+      </div>
+
+      <div class="showcase-content">
+        <p class="section-tag">Why Nexus</p>
+        <h2 class="section-title">Built for<br><em>Creators</em></h2>
+        <p class="showcase-text">
+          Nexus gives you the tools to craft breathtaking 3D particle
+          experiences with zero compromise. From real-time simulations
+          to cinematic renders — all in your browser.
+        </p>
+        <ul class="checklist">
+          <li>Zero-dependency WebGL engine, &lt;50KB gzipped</li>
+          <li>Fully customisable particle behaviours via JSON config</li>
+          <li>Export to video, GIF, or interactive embed</li>
+          <li>Built-in timeline for keyframe animations</li>
+          <li>One-click deploy to any CDN or website</li>
+        </ul>
+        <a href="#" class="btn btn-primary">Get Started Free</a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer id="contact">
+    <p class="footer-copy">© 2026 Nexus. All rights reserved.</p>
+    <div class="footer-links">
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+      <a href="#">Twitter</a>
+      <a href="#">Github</a>
+    </div>
+  </footer>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+
+  <script>
+  /* ═══════════════════════════════════════════
+     CUSTOM CURSOR
+  ═══════════════════════════════════════════ */
+  const cursor     = document.getElementById('cursor');
+  const cursorRing = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px';
+    cursor.style.top  = my + 'px';
+  });
+
+  (function animCursor() {
+    rx += (mx - rx) * .12;
+    ry += (my - ry) * .12;
+    cursorRing.style.left = rx + 'px';
+    cursorRing.style.top  = ry + 'px';
+    requestAnimationFrame(animCursor);
+  })();
+
+  document.querySelectorAll('a, button, .feature-card, .stat').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.transform = 'translate(-50%,-50%) scale(2.5)';
+      cursor.style.background = 'var(--purple)';
+      cursorRing.style.transform = 'translate(-50%,-50%) scale(1.5)';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.transform = 'translate(-50%,-50%) scale(1)';
+      cursor.style.background = 'var(--cyan)';
+      cursorRing.style.transform = 'translate(-50%,-50%) scale(1)';
+    });
+  });
+
+
+  /* ═══════════════════════════════════════════
+     THREE.JS — 3D PARTICLE GALAXY
+  ═══════════════════════════════════════════ */
+  const canvas = document.getElementById('galaxy');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setClearColor(0x020008, 1);
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, .1, 200);
+  camera.position.set(0, 0, 30);
+
+  /* ── PARTICLES SETUP ── */
+  const COUNT  = 55000;
+  const SHAPES = ['galaxy', 'sphere', 'helix', 'cube', 'wave'];
+  let   currentShape = 0;
+  let   morphProgress = 1; // 1 = morphed in
+  let   morphTarget = new Float32Array(COUNT * 3);
+  let   morphFrom   = new Float32Array(COUNT * 3);
+
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(COUNT * 3);
+  const colors    = new Float32Array(COUNT * 3);
+  const sizes     = new Float32Array(COUNT);
+
+  /* initial random scatter */
+  for (let i = 0; i < COUNT; i++) {
+    positions[i*3]   = (Math.random()-.5) * 80;
+    positions[i*3+1] = (Math.random()-.5) * 80;
+    positions[i*3+2] = (Math.random()-.5) * 80;
+    colors[i*3]   = 1; colors[i*3+1] = 1; colors[i*3+2] = 1;
+    sizes[i] = Math.random() * 2 + .5;
+  }
+
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color',    new THREE.BufferAttribute(colors,    3));
+  geometry.setAttribute('size',     new THREE.BufferAttribute(sizes,     1));
+
+  /* circle texture */
+  const texCanvas = document.createElement('canvas');
+  texCanvas.width = texCanvas.height = 64;
+  const ctx2 = texCanvas.getContext('2d');
+  const grd = ctx2.createRadialGradient(32,32,0, 32,32,32);
+  grd.addColorStop(0,   'rgba(255,255,255,1)');
+  grd.addColorStop(.4,  'rgba(255,255,255,.8)');
+  grd.addColorStop(1,   'rgba(255,255,255,0)');
+  ctx2.fillStyle = grd;
+  ctx2.fillRect(0, 0, 64, 64);
+  const sprite = new THREE.CanvasTexture(texCanvas);
+
+  const material = new THREE.PointsMaterial({
+    size: .18,
+    sizeAttenuation: true,
+    vertexColors: true,
+    map: sprite,
+    alphaTest: .001,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+
+  const particles = new THREE.Points(geometry, material);
+  scene.add(particles);
+
+  /* ── SHAPE GENERATORS ── */
+  function generateGalaxy(buf) {
+    const arms = 4, spread = .5, radius = 28;
+    for (let i = 0; i < COUNT; i++) {
+      const r     = Math.pow(Math.random(), 1.5) * radius;
+      const arm   = (i % arms) / arms * Math.PI * 2;
+      const spin  = r * .35;
+      const angle = arm + spin;
+      const rand  = (f) => (Math.random()-.5) * spread * (1 - r/radius) * f;
+      buf[i*3]   = Math.cos(angle) * r + rand(6);
+      buf[i*3+1] = rand(3);
+      buf[i*3+2] = Math.sin(angle) * r + rand(6);
+    }
+  }
+
+  function generateSphere(buf) {
+    for (let i = 0; i < COUNT; i++) {
+      const u = Math.random(), v = Math.random();
+      const theta = 2 * Math.PI * u;
+      const phi   = Math.acos(2*v - 1);
+      const r     = 18 + (Math.random()-.5) * 4;
+      buf[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+      buf[i*3+1] = r * Math.cos(phi);
+      buf[i*3+2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+  }
+
+  function generateHelix(buf) {
+    const turns = 12, height = 30, radius = 10;
+    for (let i = 0; i < COUNT; i++) {
+      const t     = i / COUNT;
+      const strand = i % 2;
+      const angle = t * turns * Math.PI * 2 + strand * Math.PI;
+      const y     = (t-.5) * height * 2;
+      buf[i*3]   = Math.cos(angle) * radius + (Math.random()-.5) * 1.5;
+      buf[i*3+1] = y + (Math.random()-.5) * 1;
+      buf[i*3+2] = Math.sin(angle) * radius + (Math.random()-.5) * 1.5;
+    }
+  }
+
+  function generateCube(buf) {
+    const s = 20;
+    for (let i = 0; i < COUNT; i++) {
+      const face = Math.floor(Math.random() * 6);
+      let x, y, z;
+      const a = (Math.random()-.5)*s, b = (Math.random()-.5)*s;
+      if (face===0) { x=s/2;   y=a; z=b; }
+      else if (face===1) { x=-s/2; y=a; z=b; }
+      else if (face===2) { y=s/2;  x=a; z=b; }
+      else if (face===3) { y=-s/2; x=a; z=b; }
+      else if (face===4) { z=s/2;  x=a; y=b; }
+      else               { z=-s/2; x=a; y=b; }
+      buf[i*3]=x; buf[i*3+1]=y; buf[i*3+2]=z;
+    }
+  }
+
+  function generateWave(buf) {
+    const cols = Math.ceil(Math.sqrt(COUNT));
+    for (let i = 0; i < COUNT; i++) {
+      const xi = i % cols, zi = Math.floor(i / cols);
+      const x  = (xi/cols-.5) * 50;
+      const z  = (zi/cols-.5) * 50;
+      const d  = Math.sqrt(x*x + z*z);
+      buf[i*3]   = x + (Math.random()-.5)*.5;
+      buf[i*3+1] = Math.sin(d * .8) * 5 + (Math.random()-.5)*.5;
+      buf[i*3+2] = z + (Math.random()-.5)*.5;
+    }
+  }
+
+  const shapeFns = [generateGalaxy, generateSphere, generateHelix, generateCube, generateWave];
+
+  /* build initial galaxy */
+  generateGalaxy(positions);
+  generateGalaxy(morphTarget);
+  morphFrom.set(positions);
+  geometry.attributes.position.needsUpdate = true;
+
+  /* auto-morph every 5s */
+  function startMorph() {
+    morphFrom.set(geometry.attributes.position.array);
+    currentShape = (currentShape + 1) % shapeFns.length;
+    shapeFns[currentShape](morphTarget);
+    morphProgress = 0;
+  }
+  setInterval(startMorph, 5000);
+
+  /* ── COLOUR PALETTE per shape ── */
+  const palettes = [
+    [[0,245,255],[139,0,255],[255,215,0]],   // galaxy: cyan/purple/gold
+    [[255,100,200],[100,200,255],[200,255,100]], // sphere: pink/blue/green
+    [[0,255,180],[255,80,80],[255,220,0]],    // helix: teal/red/yellow
+    [[255,165,0],[255,50,50],[200,100,255]],  // cube: orange/red/purple
+    [[0,200,255],[0,255,150],[255,255,100]],  // wave: blue/green/yellow
+  ];
+
+  function updateColors(t) {
+    const pal = palettes[currentShape];
+    for (let i = 0; i < COUNT; i++) {
+      const pick = pal[i % pal.length];
+      const flicker = .7 + Math.random() * .3;
+      colors[i*3]   = (pick[0]/255) * flicker;
+      colors[i*3+1] = (pick[1]/255) * flicker;
+      colors[i*3+2] = (pick[2]/255) * flicker;
+    }
+    geometry.attributes.color.needsUpdate = true;
+  }
+
+  /* ── MOUSE PARALLAX ── */
+  let mouseNX = 0, mouseNY = 0;
+  document.addEventListener('mousemove', e => {
+    mouseNX = (e.clientX / window.innerWidth  - .5) * 2;
+    mouseNY = (e.clientY / window.innerHeight - .5) * 2;
+  });
+
+  /* ── CLOCK & ANIMATION LOOP ── */
+  const clock = new THREE.Clock();
+  let colorTimer = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = clock.getDelta();
+    const elapsed = clock.getElapsedTime();
+
+    /* morph */
+    if (morphProgress < 1) {
+      morphProgress = Math.min(1, morphProgress + dt * .6);
+      const t = easeInOutCubic(morphProgress);
+      const pos = geometry.attributes.position.array;
+      for (let i = 0; i < COUNT * 3; i++) {
+        pos[i] = morphFrom[i] + (morphTarget[i] - morphFrom[i]) * t;
+      }
+      geometry.attributes.position.needsUpdate = true;
+    }
+
+    /* wave deformation on galaxy/wave shapes */
+    if (currentShape === 0 || currentShape === 4) {
+      const pos = geometry.attributes.position.array;
+      for (let i = 0; i < COUNT; i++) {
+        const d = Math.sqrt(pos[i*3]*pos[i*3] + pos[i*3+2]*pos[i*3+2]);
+        pos[i*3+1] += Math.sin(d * .15 - elapsed * 1.2) * .02;
+      }
+      geometry.attributes.position.needsUpdate = true;
+    }
+
+    /* colour refresh every ~.5s */
+    colorTimer += dt;
+    if (colorTimer > .5) { colorTimer = 0; updateColors(elapsed); }
+
+    /* camera orbit + mouse parallax */
+    camera.position.x = Math.sin(elapsed * .07) * 5 + mouseNX * 4;
+    camera.position.y = Math.cos(elapsed * .05) * 3 + mouseNY * 4;
+    camera.position.z = 30 + Math.sin(elapsed * .04) * 5;
+    camera.lookAt(0, 0, 0);
+
+    /* slow rotation */
+    particles.rotation.y += dt * .04;
+
+    renderer.render(scene, camera);
+  }
+
+  function easeInOutCubic(t) {
+    return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+  }
+
+  animate();
+
+  /* resize */
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+
+
+  /* ═══════════════════════════════════════════
+     COUNTER ANIMATION
+  ═══════════════════════════════════════════ */
+  const counters = document.querySelectorAll('[data-target]');
+  const suffixes = ['', '', '°', '%'];
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el  = entry.target;
+      const end = +el.dataset.target;
+      const idx = [...counters].indexOf(el);
+      const suf = suffixes[idx] || '';
+      let current = 0;
+      const step = end / 80;
+      const timer = setInterval(() => {
+        current = Math.min(current + step, end);
+        el.textContent = Math.floor(current).toLocaleString() + suf;
+        if (current >= end) clearInterval(timer);
+      }, 16);
+      io.unobserve(el);
+    });
+  }, { threshold: .3 });
+
+  counters.forEach(c => io.observe(c));
+
+
+  /* ═══════════════════════════════════════════
+     SCROLL FADE-IN for cards
+  ═══════════════════════════════════════════ */
+  const cards = document.querySelectorAll('.feature-card, .stat');
+  cards.forEach((card, i) => {
+    card.style.opacity  = '0';
+    card.style.transform = 'translateY(30px)';
+    card.style.transition = `opacity .6s ${i*.08}s, transform .6s ${i*.08}s`;
+  });
+
+  const cardObserver = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity  = '1';
+        e.target.style.transform = 'translateY(0)';
+        cardObserver.unobserve(e.target);
+      }
+    });
+  }, { threshold: .15 });
+
+  cards.forEach(c => cardObserver.observe(c));
+  </script>
+</body>
+</html>
